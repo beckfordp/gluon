@@ -66,7 +66,7 @@ want = {".", "tests/contract", "lib/purerest", "lib/gluon-rs", "tools/gluon-kube
         "tools/rust-service-template", "tests/acceptance", "frontends/gshop",
         *(f"services/{s}-service" for s in scala)}
 want |= {f"services/{s}-service-rs" for s in scala if Path(f"services/{s}-service-rs").is_dir()}
-want |= {a for a in ("apps/gfood", "apps/ggrocery") if Path(a).is_dir()}
+want |= {a for a in ("apps/gfood", "apps/ggrocery", "apps/gyachting") if Path(a).is_dir()}
 print("exported:", sorted(got))
 print("warnings:", manifest["unexported_refs"])
 sys.exit(0 if got == want else f"want {sorted(want)}, got {sorted(got)}")'
@@ -157,7 +157,7 @@ sys.exit(0 if found == ["bin/run-thing:1: tools/pure-service-generator"] and sum
 check "sandbox-save warns only for unlisted git repos" save.log '
 with tempfile.TemporaryDirectory() as scratch:
     root = Path(scratch)
-    for repo in ("tests/contract", "services/user-service-rs", "services/foo-rs", "apps/gfood", "apps/ggrocery", "apps/bar"):
+    for repo in ("tests/contract", "services/user-service-rs", "services/foo-rs", "apps/gfood", "apps/ggrocery", "apps/gyachting", "apps/bar"):
         (root / repo / ".git").mkdir(parents=True)
     (root / "services" / "not-a-repo").mkdir()
     missing = save.unsaved(root)
