@@ -14,3 +14,8 @@ Spec, plan and REST wording were approved before the one-shot started.
   `%` and `_`.
 - `CatalogSearch` was written together with its tests, so it was never run red
   first (noted in the git note).
+- Live verifier checks the cache bypass through Redis keys, not log lines:
+  the local console log pattern drops structured fields.
+- Review found nothing; archived. Also added to tests/contract's catalog
+  catch-up scope (its backlog item already covers "ADM-12..16"; ADM-18's
+  `contract-deltas.md` is in the same archive folder).

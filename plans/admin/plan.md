@@ -155,8 +155,12 @@ overlay reads `GET /catalogs/{id}`.
       stock record** retry (409 = exists). Against gluon-local's Rust
       catalog the add fails CORS preflight until catalog-service-rs's
       ADM-12..16 catch-up (its backlog)
-- [ ] ADM-18 — catalog-service: admin search — `q` (name/SKU) and
-      `status` query params with total count
+- [x] ADM-18 — catalog-service: admin search — `q` (name/SKU) and
+      `status` query params with total count — done 2026-12-09
+      (`catalog-search_20261209`): case-insensitive substring of name or
+      SKU (literal `%`/`_`), ANDed with `status`, `X-Total-Count` counts
+      matches, >100 chars → 400, searches bypass the list cache. Rust/
+      tests/contract deltas in the track's `contract-deltas.md`
 - [ ] ADM-19 — gshop: real-wire the Catalogue section (tagline, long
       description, image URL/alt, retire/restore, operator token);
       storefront renders `imageUrl` with a placeholder fallback; remove
