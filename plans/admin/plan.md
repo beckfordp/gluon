@@ -120,10 +120,13 @@ overlay reads `GET /catalogs/{id}`.
       2026-12-09 (`catalog-copy-media_20261209`): image = url+alt pair
       (DB check), PATCH/PUT full replace, list returns
       `CatalogSummaryResponse`
-- [ ] ADM-13 — seed: move the Unsplash photo ids from gshop
+- [x] ADM-13 — seed: move the Unsplash photo ids from gshop
       `watchImages.ts` into `seed-watches.sh` (`imageUrl`/`imageAlt` per
       watch), write a long description per watch, and backfill existing
-      rows idempotently
+      rows idempotently — done 2026-12-09 (`seed-copy-media_20261209`):
+      `scripts/watches.json` is the source; backfill fills only absent
+      copy/media. gluon-local's Rust port drops these fields until it
+      implements ADM-12 (track `contract-deltas.md`)
 - [x] ADM-14 — catalog-service: enforce unique SKU (409) and invalidate
       cached list pages on every write — done
       2026-12-09 (`catalog-copy-media_20261209`): unique index → 409;
