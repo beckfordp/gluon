@@ -51,3 +51,16 @@ Spec and plan written without an approval round.
   red first (noted in the git note).
 - Review fix: admin create/save reset the session image map, so cart and
   order thumbnails show new images without a reload.
+
+## ADM-20 — storefront product overlay (`product-overlay_20261209`)
+- **Modal.** A custom dialog in the same pattern as Checkout's auth dialog
+  (Esc, Tab cycling, focus returns, backdrop click), not native `<dialog>`.
+  This keeps one modal approach in the app, and jsdom's `showModal` support
+  is unreliable.
+- **Contents.** The overlay has no add-to-cart button; the card keeps its
+  own. It opens only from the Catalog screen, not from cart or order screens.
+- **Long description.** Shown as paragraphs split on blank lines, with "No
+  further description." when absent.
+- **Live check.** Overlay behaviour is covered by component tests. The live
+  `get` round trip (with long description) is already exercised by ADM-19's
+  live script, so ADM-20 adds no new live script.
