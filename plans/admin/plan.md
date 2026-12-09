@@ -139,8 +139,13 @@ overlay reads `GET /catalogs/{id}`.
       omitted = unchanged; list `status=active|retired|all`; DELETE kept as
       dev-only hard delete; seed lists `status=all`. tests/contract catalog
       checks were already 5 red (pre-ADM-12/14 capture), none new
-- [ ] ADM-16 — catalog-service: gate writes with the ADR 0024 dev operator
-      token; seed script sends it
+- [x] ADM-16 — catalog-service: gate writes with the ADR 0024 dev operator
+      token; seed script sends it — done 2026-12-09
+      (`catalog-operator-token_20261209`): POST/PATCH/PUT/DELETE → 401
+      without `Bearer` token (before 400/404/409); reads open; CORS allows
+      `Authorization`; seed + verify scripts send `OPERATOR_TOKEN`.
+      tests/contract catalog checks and the Rust port need the header
+      (track `contract-deltas.md`)
 - [ ] ADM-17 — product creation creates its stock record: decide gshop
       orchestration (catalog POST then inventory POST) vs a catalog outbox
       event consumed by inventory, then implement
