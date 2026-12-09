@@ -180,9 +180,13 @@ overlay reads `GET /catalogs/{id}`.
       Rust port lacks ADM-12..18) plus gluon-local inventory; `CATALOG_URL`
       overrides; test stock (and an external catalog's product) cleaned up
 
-- [ ] Acceptance — stock ±1 in `us-28-catalogue-admin` (ACC-7.4); extend it as ADM-12–21 land
-      — extension blocked: gluon-local runs catalog-service-rs, which lacks
-      ADM-12..18 (its conductor backlog); extend once that catch-up lands
+- [x] Acceptance — stock ±1 in `us-28-catalogue-admin` (ACC-7.4); extended to
+      US-28.2–28.10 — done 2026-12-09 (gluon-acceptance
+      `catalogue-products_20261209`, 61/61): run with gluon-local's catalog
+      switched to Scala (`CATALOG_SERVICE_IMPL=scala`), as catalog-service-rs
+      still lacks ADM-12..18 (its backlog). Product-adding scenarios run in a
+      separate Playwright project after the rest. gshop: the logo is now the
+      only way back to the shop from Admin (`admin-logo-nav_20261209`)
 
 **Exit criteria:** an operator can add, edit, retire and restock products
 from the Admin console against real services; product images and copy
