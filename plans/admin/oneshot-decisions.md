@@ -64,3 +64,7 @@ Spec and plan written without an approval round.
 - **Live check.** Overlay behaviour is covered by component tests. The live
   `get` round trip (with long description) is already exercised by ADM-19's
   live script, so ADM-20 adds no new live script.
+- Found while wiring: an inline `onClose` re-ran the overlay's focus
+  effect on every parent render and pulled focus back to Close. The
+  overlay now reads `onClose` through a ref, and a regression test covers
+  it.

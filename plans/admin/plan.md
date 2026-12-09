@@ -169,9 +169,10 @@ overlay reads `GET /catalogs/{id}`.
       edit (GET then PATCH), retire/restore, add with copy/image; storefront
       images from catalogue data (per-session SKU map for cart/order
       screens) with a placeholder; both files removed
-- [ ] ADM-20 — gshop storefront: product overlay on picture click — large
+- [x] ADM-20 — gshop storefront: product overlay on picture click — large
       image, name, price, long description from `GET /catalogs/{id}`;
-      accessible dialog (focus trap, Esc, return focus). After ADM-12/13
+      accessible dialog (focus trap, Esc, return focus). After ADM-12/13 — done 2026-12-09 (gshop
+      `product-overlay_20261209`)
 - [ ] ADM-21 — verification: `bin/verify-catalogue-admin` live script
       (create with stock, edit copy/image, retire hides from storefront,
       restore, unauthorised write 401, duplicate SKU 409)
