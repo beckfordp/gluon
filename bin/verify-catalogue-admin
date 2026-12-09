@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# DEMO ONLY (ADM-21). Live check of the Admin Catalogue backend through the
+# same public APIs gshop's Catalogue section calls (ADM-12..19). Never run it
+# against a shared or production cluster.
+#
+# Proves, with a fresh throwaway product:
+#   1. unauthorised writes: POST/PATCH/DELETE /catalogs without a token or with
+#      a bad one return 401;
+#   2. create with stock (ADR 0032): POST /catalogs with copy and image, then
+#      POST /inventorys at the initial stock;
+#   3. duplicate SKU: a second POST /catalogs returns 409, and so does a
+#      second POST /inventorys;
+#   4. edit copy/image: PATCH replaces the copy, GET returns the new copy,
+#      the long description and the image;
+#   5. retire: the storefront list (default status=active) and an active search
+#      no longer show it; status=all and GET /catalogs/{id} still do;
+#   6. restore: it is back in the storefront list.
+#
+# Catalog target: gluon-local still runs the Rust catalog port, which lacks
+# ADM-12..18 (catalog-service-rs backlog). So by default this starts the
+# Scala catalog-service (sbt run on fresh compose Postgres/Redis, ports
+# 55432/56379/8080). Set CATALOG_URL to check a running one instead; its test
+# product is deleted afterwards.
+# Inventory: INVENTORY_URL, or a port-forward to gluon-local's
+# inventory-service. The stock record it creates is always deleted.
+#
+# Requires: curl, python3; for the defaults also sbt, Docker, kubectl and
+# GITHUB_TOKEN/GITHUB_ACTOR (purerest packages).
+#
+# Usage: bin/verify-catalogue-admin
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CATALOG_DIR="$ROOT_DIR/services/catalog-service"
+TMP_DIR="$(mktemp -d)"
+TOKEN="${OPERATOR_TOKEN:-dev-operator-token}"
+INVENTORY_PORT="${VERIFY_INVENTORY_PORT:-58083}"
+OWN_CATALOG=""
+[ -z "${CATALOG_URL:-}" ] && OWN_CATALOG=1
+CATALOG_URL="${CATALOG_URL:-http://localhost:8080}"
+OWN_INVENTORY=""
+[ -z "${INVENTORY_URL:-}" ] && OWN_INVENTORY=1
+INVENTORY_URL="${INVENTORY_URL:-http://localhost:${INVENTORY_PORT}}"
+
+SBT_PID=""
+PF_PID=""
+CATALOG_ID=""
+STOCK_ID=""
+FAILED=0
+
+cat >"$TMP_DIR/override.yml" <<YAML
+services:
+  postgres:
+    ports: !override
+      - "55432:5432"
+  redis:
+    ports: !override
+      - "56379:6379"
+YAML
+COMPOSE=(docker compose -f "$CATALOG_DIR/docker-compose.yml" -f "$TMP_DIR/override.yml")
+
+ok() { echo "   OK: $1"; }
+bad() { echo "   FAIL: $1" >&2; FAILED=1; }
+die() { echo "FAIL: $1" >&2; exit 1; }
+
+# request METHOD URL [BODY] [AUTH] -> prints status, body in $TMP_DIR/body.json
+request() {
+  local method="$1" url="$2" body="${3:-}" auth="${4:-}"
+  local args=(-sS -o "$TMP_DIR/body.json" -w '%{http_code}' -X "$method" "$url")
+  [ -n "$body" ] && args+=(-H 'Content-Type: application/json' -d "$body")
+  [ -n "$auth" ] && args+=(-H "Authorization: $auth")
+  curl "${args[@]}"
+}
+
+# jq-free JSON access: py EXPR evaluates against `d` = the last body.
+py() {
+  python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print($1)" "$TMP_DIR/body.json"
+}
+
+expect_status() { # label expected actual
+  if [ "$3" = "$2" ]; then ok "$1 ($3)"; else bad "$1: expected $2, got $3 $(head -c 300 "$TMP_DIR/body.json" 2>/dev/null)"; fi
+}
+
+expect_true() { # label python-expression
+  if [ "$(py "$2")" = True ]; then ok "$1"; else bad "$1: $(head -c 300 "$TMP_DIR/body.json")"; fi
+}
+
+cleanup() {
+  echo
+  echo "Cleaning up..."
+  [ -n "$STOCK_ID" ] && curl -s -o /dev/null -X DELETE "$INVENTORY_URL/inventorys/$STOCK_ID" || true
+  if [ -z "$OWN_CATALOG" ] && [ -n "$CATALOG_ID" ]; then
+    curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $TOKEN" "$CATALOG_URL/catalogs/$CATALOG_ID" || true
+  fi
+  [ -n "$PF_PID" ] && kill "$PF_PID" >/dev/null 2>&1 || true
+  if [ -n "$SBT_PID" ]; then
+    pkill -9 -P "$SBT_PID" >/dev/null 2>&1 || true
+    kill -9 "$SBT_PID" >/dev/null 2>&1 || true
+  fi
+  [ -n "$OWN_CATALOG" ] && { "${COMPOSE[@]}" down -v >/dev/null 2>&1 || true; }
+  rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
+
+wait_http() {
+  for _ in $(seq 1 180); do
+    [ "$(curl -s -o /dev/null -w '%{http_code}' "$1" || true)" = 200 ] && return 0
+    sleep 1
+  done
+  die "$1 not ready"
+}
+
+echo "== Admin Catalogue live check (ADM-21) =="
+echo "0. services"
+if [ -n "$OWN_CATALOG" ]; then
+  "${COMPOSE[@]}" down -v >/dev/null 2>&1 || true
+  "${COMPOSE[@]}" up -d --wait --wait-timeout 90 >/dev/null
+  (cd "$CATALOG_DIR" && POSTGRES_PORT=55432 REDIS_URI=redis://localhost:56379 \
+    sbt -Dsbt.server.forcestart=false run </dev/null >"$TMP_DIR/sbt.log" 2>&1) &
+  SBT_PID=$!
+fi
+wait_http "$CATALOG_URL/health"
+ok "catalog-service at $CATALOG_URL"
+if [ -n "$OWN_INVENTORY" ]; then
+  kubectl -n gluon-local port-forward svc/inventory-service "${INVENTORY_PORT}:8080" \
+    </dev/null >"$TMP_DIR/pf.log" 2>&1 &
+  PF_PID=$!
+fi
+wait_http "$INVENTORY_URL/health"
+ok "inventory-service at $INVENTORY_URL"
+
+SKU="adm21-$(date +%s)"
+IMAGE="https://images.unsplash.com/photo-1523170335258-f5ed11844a49"
+NEW_BODY="{\"sku\":\"$SKU\",\"name\":\"ADM-21 Check $SKU\",\"description\":\"Live tagline\",\"priceCents\":12345,\"longDescription\":\"First paragraph.\\n\\nSecond paragraph.\",\"imageUrl\":\"$IMAGE\",\"imageAlt\":\"A watch for the ADM-21 check\"}"
+
+echo
+echo "1. unauthorised writes -> 401"
+expect_status "POST without a token" 401 "$(request POST "$CATALOG_URL/catalogs" "$NEW_BODY")"
+expect_status "POST with a bad token" 401 "$(request POST "$CATALOG_URL/catalogs" "$NEW_BODY" "Bearer wrong")"
+
+echo
+echo "2. create with stock"
+status="$(request POST "$CATALOG_URL/catalogs" "$NEW_BODY" "Bearer $TOKEN")"
+[ "$status" = 201 ] || die "create failed (HTTP $status): $(cat "$TMP_DIR/body.json")"
+CATALOG_ID="$(py "d['id']")"
+ok "catalogue entry created ($status)"
+expect_true "it is active with its image" "d['status'] == 'active' and d['imageUrl'] == '$IMAGE'"
+STOCK_BODY="{\"sku\":\"$SKU\",\"quantityAvailable\":3}"
+status="$(request POST "$INVENTORY_URL/inventorys" "$STOCK_BODY")"
+[ "$status" = 201 ] || die "stock create failed (HTTP $status): $(cat "$TMP_DIR/body.json")"
+STOCK_ID="$(py "d['id']")"
+expect_true "stock record at the initial stock ($status)" "d['quantityAvailable'] == 3"
+
+echo
+echo "3. duplicate SKU -> 409"
+expect_status "second catalogue create" 409 "$(request POST "$CATALOG_URL/catalogs" "$NEW_BODY" "Bearer $TOKEN")"
+expect_status "second stock create" 409 "$(request POST "$INVENTORY_URL/inventorys" "$STOCK_BODY")"
+
+echo
+echo "4. edit copy and image"
+EDIT_BODY="{\"name\":\"ADM-21 Edited $SKU\",\"description\":\"Edited tagline\",\"priceCents\":23456,\"longDescription\":\"Edited story.\",\"imageUrl\":\"$IMAGE?w=800\",\"imageAlt\":\"An edited watch picture\"}"
+expect_status "PATCH without a token" 401 "$(request PATCH "$CATALOG_URL/catalogs/$CATALOG_ID" "$EDIT_BODY")"
+expect_status "PATCH with the token" 200 "$(request PATCH "$CATALOG_URL/catalogs/$CATALOG_ID" "$EDIT_BODY" "Bearer $TOKEN")"
+expect_status "GET after edit" 200 "$(request GET "$CATALOG_URL/catalogs/$CATALOG_ID")"
+expect_true "copy, long description and image replaced; still active" \
+  "d['name'] == 'ADM-21 Edited $SKU' and d['description'] == 'Edited tagline' and d['priceCents'] == 23456 and d['longDescription'] == 'Edited story.' and d['imageUrl'] == '$IMAGE?w=800' and d['imageAlt'] == 'An edited watch picture' and d['status'] == 'active'"
+
+listed() { # QUERY -> True when the product is in that list
+  request GET "$CATALOG_URL/catalogs?limit=100&offset=0&$1" >/dev/null
+  py "any(i['id'] == '$CATALOG_ID' for i in d)"
+}
+
+expect_listed() { # label query True|False
+  if [ "$(listed "$2")" = "$3" ]; then ok "$1"; else bad "$1"; fi
+}
+
+echo
+echo "5. retire hides it from the storefront"
+expect_listed "in the storefront search before retiring" "q=$SKU" True
+RETIRE_BODY="${EDIT_BODY%\}},\"status\":\"retired\"}"
+expect_status "retire" 200 "$(request PATCH "$CATALOG_URL/catalogs/$CATALOG_ID" "$RETIRE_BODY" "Bearer $TOKEN")"
+expect_listed "gone from the storefront (default active) list" "q=$SKU" False
+expect_listed "listed under status=retired" "status=retired&q=$SKU" True
+expect_listed "listed under status=all" "status=all&q=$SKU" True
+expect_status "GET by id still works (past orders)" 200 "$(request GET "$CATALOG_URL/catalogs/$CATALOG_ID")"
+expect_true "it keeps its copy" "d['status'] == 'retired' and d['longDescription'] == 'Edited story.'"
+
+echo
+echo "6. restore"
+RESTORE_BODY="${EDIT_BODY%\}},\"status\":\"active\"}"
+expect_status "restore" 200 "$(request PATCH "$CATALOG_URL/catalogs/$CATALOG_ID" "$RESTORE_BODY" "Bearer $TOKEN")"
+expect_listed "back in the storefront list" "q=$SKU" True
+
+echo
+echo "7. DELETE needs the token"
+expect_status "DELETE without a token" 401 "$(request DELETE "$CATALOG_URL/catalogs/$CATALOG_ID")"
+
+echo
+if [ "$FAILED" = 0 ]; then echo "All checks passed."; else echo "Some checks FAILED." >&2; exit 1; fi
