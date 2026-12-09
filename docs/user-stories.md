@@ -600,7 +600,7 @@ scripts or database edits.
 - [x] US-28.7: creating a product creates its stock record (catalog-service,
       inventory-service or gshop) — ADM-17
 - [x] US-28.8: admin search by name/SKU and status (catalog-service) — ADM-18
-- [ ] US-28.9: real-wire the Catalogue section; storefront renders
+- [x] US-28.9: real-wire the Catalogue section; storefront renders
       catalogue images (gshop) — ADM-19
 - [ ] US-28.10: storefront product overlay with large image and long
       description (gshop) — ADM-20

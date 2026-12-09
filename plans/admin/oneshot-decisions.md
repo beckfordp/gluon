@@ -45,3 +45,9 @@ Spec and plan written without an approval round.
 - **Field names.** "Tagline" is the form label for catalog `description`
   (product.md calls it the card tagline). Client-side validation mirrors
   CatalogRules; the server's message wins on any mismatch.
+- The productForm and CatalogueAdmin tasks landed in one commit (the old
+  screen couldn't compile against the new form types). The rewritten
+  CatalogueAdmin tests were written after the code, so they were never run
+  red first (noted in the git note).
+- Review fix: admin create/save reset the session image map, so cart and
+  order thumbnails show new images without a reload.

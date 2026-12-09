@@ -161,10 +161,14 @@ overlay reads `GET /catalogs/{id}`.
       SKU (literal `%`/`_`), ANDed with `status`, `X-Total-Count` counts
       matches, >100 chars → 400, searches bypass the list cache. Rust/
       tests/contract deltas in the track's `contract-deltas.md`
-- [ ] ADM-19 — gshop: real-wire the Catalogue section (tagline, long
+- [x] ADM-19 — gshop: real-wire the Catalogue section (tagline, long
       description, image URL/alt, retire/restore, operator token);
       storefront renders `imageUrl` with a placeholder fallback; remove
-      `catalogueMock.ts` and `watchImages.ts`. After ADM-12..18
+      `catalogueMock.ts` and `watchImages.ts`. After ADM-12..18 — done 2026-12-09
+      (gshop `catalogue-real-wiring_20261209`): server list/search/status,
+      edit (GET then PATCH), retire/restore, add with copy/image; storefront
+      images from catalogue data (per-session SKU map for cart/order
+      screens) with a placeholder; both files removed
 - [ ] ADM-20 — gshop storefront: product overlay on picture click — large
       image, name, price, long description from `GET /catalogs/{id}`;
       accessible dialog (focus trap, Esc, return focus). After ADM-12/13
