@@ -597,7 +597,7 @@ scripts or database edits.
 - [x] US-28.5: retire/restore via `status`, storefront shows active only
       (catalog-service) — ADM-15
 - [x] US-28.6: operator token on catalogue writes (catalog-service) — ADM-16
-- [ ] US-28.7: creating a product creates its stock record (catalog-service,
+- [x] US-28.7: creating a product creates its stock record (catalog-service,
       inventory-service or gshop) — ADM-17
 - [ ] US-28.8: admin search by name/SKU and status (catalog-service) — ADM-18
 - [ ] US-28.9: real-wire the Catalogue section; storefront renders

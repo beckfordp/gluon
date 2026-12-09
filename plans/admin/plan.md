@@ -146,9 +146,15 @@ overlay reads `GET /catalogs/{id}`.
       `Authorization`; seed + verify scripts send `OPERATOR_TOKEN`.
       tests/contract catalog checks and the Rust port need the header
       (track `contract-deltas.md`)
-- [ ] ADM-17 — product creation creates its stock record: decide gshop
+- [x] ADM-17 — product creation creates its stock record: decide gshop
       orchestration (catalog POST then inventory POST) vs a catalog outbox
-      event consumed by inventory, then implement
+      event consumed by inventory, then implement — done 2026-12-09:
+      gshop orchestrates (ADR 0032; gshop `product-stock-create_20261209`).
+      Admin add is real: catalog POST (operator token) then inventory POST at
+      the initial stock; stock failure keeps the product with a **Create
+      stock record** retry (409 = exists). Against gluon-local's Rust
+      catalog the add fails CORS preflight until catalog-service-rs's
+      ADM-12..16 catch-up (its backlog)
 - [ ] ADM-18 — catalog-service: admin search — `q` (name/SKU) and
       `status` query params with total count
 - [ ] ADM-19 — gshop: real-wire the Catalogue section (tagline, long
