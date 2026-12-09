@@ -588,13 +588,13 @@ scripts or database edits.
 - [x] US-28.1: Catalogue section prototype — real catalogue/stock reads and
       stock ±1, simulated add/edit/retire with validation and storefront
       preview (gshop) — done 2026-11-02 (ADM-11)
-- [ ] US-28.2: product copy and media fields `longDescription`,
+- [x] US-28.2: product copy and media fields `longDescription`,
       `imageUrl`, `imageAlt` (catalog-service) — ADM-12
-- [ ] US-28.3: seed images and long descriptions from catalogue data, not
+- [x] US-28.3: seed images and long descriptions from catalogue data, not
       gshop (catalog-service seed) — ADM-13
-- [ ] US-28.4: unique SKU (`409`) and cache invalidation on writes
+- [x] US-28.4: unique SKU (`409`) and cache invalidation on writes
       (catalog-service) — ADM-14
-- [ ] US-28.5: retire/restore via `status`, storefront shows active only
+- [x] US-28.5: retire/restore via `status`, storefront shows active only
       (catalog-service) — ADM-15
 - [ ] US-28.6: operator token on catalogue writes (catalog-service) — ADM-16
 - [ ] US-28.7: creating a product creates its stock record (catalog-service,
