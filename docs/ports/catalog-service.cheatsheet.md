@@ -50,7 +50,7 @@ bin/run-acceptance --no-open                                           # everyth
 
 - Rows CATALOG-F1–F10, D1–D2: `tests/contract/docs/behaviours.md`; checks
   `tests/contract/checks/test_catalog_*.py`; capture
-  `tests/contract/contracts/catalog-service/20261122` (its `capture.sh`).
+  `tests/contract/contracts/catalog-service/20261209` (its `capture.sh`).
 - Evidence: `docs/ports/evidence/catalog-service/` (Scala reference, RED, cache proof
   `cache-broken.txt`, GREEN, staged and full acceptance).
 - Deliberate differences: Redis down, the list answers from Postgres within 0.5 s where
