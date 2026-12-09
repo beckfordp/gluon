@@ -173,11 +173,16 @@ overlay reads `GET /catalogs/{id}`.
       image, name, price, long description from `GET /catalogs/{id}`;
       accessible dialog (focus trap, Esc, return focus). After ADM-12/13 — done 2026-12-09 (gshop
       `product-overlay_20261209`)
-- [ ] ADM-21 — verification: `bin/verify-catalogue-admin` live script
+- [x] ADM-21 — verification: `bin/verify-catalogue-admin` live script
       (create with stock, edit copy/image, retire hides from storefront,
-      restore, unauthorised write 401, duplicate SKU 409)
+      restore, unauthorised write 401, duplicate SKU 409) — done 2026-12-09
+      (b0e1310): runs against the Scala catalog-service by default (gluon-local's
+      Rust port lacks ADM-12..18) plus gluon-local inventory; `CATALOG_URL`
+      overrides; test stock (and an external catalog's product) cleaned up
 
 - [ ] Acceptance — stock ±1 in `us-28-catalogue-admin` (ACC-7.4); extend it as ADM-12–21 land
+      — extension blocked: gluon-local runs catalog-service-rs, which lacks
+      ADM-12..18 (its conductor backlog); extend once that catch-up lands
 
 **Exit criteria:** an operator can add, edit, retire and restock products
 from the Admin console against real services; product images and copy

@@ -68,3 +68,28 @@ Spec and plan written without an approval round.
   effect on every parent render and pulled focus back to Close. The
   overlay now reads `onClose` through a ref, and a regression test covers
   it.
+
+## ADM-21 — `bin/verify-catalogue-admin` (b0e1310)
+- **No conductor track.** gluon has no conductor setup, and the ADM-9
+  precedent (`bin/verify-admin-demo`) was committed directly.
+- **Catalog target.** By default the script starts the Scala
+  catalog-service (sbt run on throwaway compose Postgres/Redis), because
+  gluon-local's Rust catalog lacks ADM-12..18. `CATALOG_URL` points it at a
+  running one instead; that service's test product is DELETEd afterwards.
+  Inventory comes from a gluon-local port-forward (or `INVENTORY_URL`), and
+  its test stock record is always deleted. Confirmed no `adm*` leftovers.
+- **Checks.** curl checks against the backend APIs (verify-admin-demo
+  style), not a browser:
+  - 401 with no token or a bad token, on POST, PATCH and DELETE
+  - create with stock
+  - 409 on a duplicate SKU, for both catalogue and inventory
+  - edit replaces the copy and image
+  - retire hides it from the default/active list and search, but it stays
+    under `retired`/`all` and by id, with its copy intact
+  - restore brings it back
+
+  The UI is covered by gshop's component tests and its two live scripts.
+- **Left open.** The plan's "Acceptance — extend `us-28-catalogue-admin`"
+  line is annotated as blocked on the catalog-service-rs catch-up, not
+  done: acceptance runs on gluon-local, which can't serve ADM-12..18 yet.
+  Exit criteria are met against the Scala service only.
