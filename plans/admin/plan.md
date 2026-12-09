@@ -132,9 +132,13 @@ overlay reads `GET /catalogs/{id}`.
       2026-12-09 (`catalog-copy-media_20261209`): unique index → 409;
       generation-keyed Redis list cache bumped on every write. Rust contract
       deltas in that track's `contract-deltas.md`
-- [ ] ADM-15 — catalog-service: retire instead of hard delete — `status
+- [x] ADM-15 — catalog-service: retire instead of hard delete — `status
       active|retired`, status change via PATCH, list `status` filter
       (storefront defaults to active); orders keep referencing retired SKUs
+      — done 2026-12-09 (`catalog-retire_20261209`): PATCH/PUT `status`
+      omitted = unchanged; list `status=active|retired|all`; DELETE kept as
+      dev-only hard delete; seed lists `status=all`. tests/contract catalog
+      checks were already 5 red (pre-ADM-12/14 capture), none new
 - [ ] ADM-16 — catalog-service: gate writes with the ADR 0024 dev operator
       token; seed script sends it
 - [ ] ADM-17 — product creation creates its stock record: decide gshop
