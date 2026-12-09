@@ -113,16 +113,22 @@ overlay reads `GET /catalogs/{id}`.
       collapsible Catalogue section; real catalogue/stock reads and real
       stock ±1, simulated add/edit/retire with validation and storefront
       preview — done 2026-11-02 (`ee949c2`, `catalogueMock.ts`)
-- [ ] ADM-12 — catalog-service: product copy and media fields — Flyway
+- [x] ADM-12 — catalog-service: product copy and media fields — Flyway
       migration adding `long_description`, `image_url`, `image_alt`
       (nullable); create/update/response DTOs, validation (https URL,
-      length limits), REST docs; list omits `longDescription`
+      length limits), REST docs; list omits `longDescription` — done
+      2026-12-09 (`catalog-copy-media_20261209`): image = url+alt pair
+      (DB check), PATCH/PUT full replace, list returns
+      `CatalogSummaryResponse`
 - [ ] ADM-13 — seed: move the Unsplash photo ids from gshop
       `watchImages.ts` into `seed-watches.sh` (`imageUrl`/`imageAlt` per
       watch), write a long description per watch, and backfill existing
       rows idempotently
-- [ ] ADM-14 — catalog-service: enforce unique SKU (409) and invalidate
-      cached list pages on every write
+- [x] ADM-14 — catalog-service: enforce unique SKU (409) and invalidate
+      cached list pages on every write — done
+      2026-12-09 (`catalog-copy-media_20261209`): unique index → 409;
+      generation-keyed Redis list cache bumped on every write. Rust contract
+      deltas in that track's `contract-deltas.md`
 - [ ] ADM-15 — catalog-service: retire instead of hard delete — `status
       active|retired`, status change via PATCH, list `status` filter
       (storefront defaults to active); orders keep referencing retired SKUs
