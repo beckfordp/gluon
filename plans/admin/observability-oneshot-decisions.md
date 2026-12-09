@@ -43,5 +43,28 @@ and overturn any.
   other's stored hashes. NOTIF-W20/USER-W8 (whole-scrape byte shape) stay wire, optional.
 - **Log row checks a traced line exists**, not that every line is traced (startup lines
   have no span).
-- **Result:** 85 O rows (77 metric + 8 log). user-service-rs green (7/7); cart-service-rs
+- **Fix found while porting payment:** the first cut stripped `_count` from every series,
+  dropping gauges named `*_count` (`payments_uncaptured_count`, `db_client_connection_count`)
+  from the owed set. Resolved against the Scala exposition; ids regenerated (O rows are
+  cited only by the generated checks).
+- **Result:** 93 O rows (85 metric + 8 log). user-service-rs green (7/7); cart-service-rs
   red as expected (no metrics port; no `trace_id` on log lines).
+
+## gluon-rs
+
+- **`telemetry::serve`** (`observed`, `run`) and **`telemetry::metrics::DbMetrics`** lifted
+  from user-service-rs so each port wires the same thing; user-service-rs left as is.
+- `large_futures`: boxed at the port's call site (boxing inside `serve::run` didn't shrink
+  the caller's future).
+
+## Ports
+
+- **One `Metrics` per process**, shared by API, store and Kafka consumers: the consumers
+  already recorded `purekafka.*` into their own instance that nothing served.
+- **Journey counters live in the Pg store or handler where Scala's `*JourneyMetrics`
+  wraps**, with Scala's label values (dashboards filter on values, e.g.
+  `outcome="authorized"`), though only names are checked.
+- **Each store method holds one metered connection for its whole operation** (pool wait
+  measured once, operation timed around the body) — the Scala `timed` shape.
+- cart: 22/22 vs Rust, 20/20 vs Scala (functional+observability). catalog 47/47,
+  inventory 45/45 (docs+functional+observability).
