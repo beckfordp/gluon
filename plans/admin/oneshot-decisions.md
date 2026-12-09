@@ -19,3 +19,29 @@ Spec, plan and REST wording were approved before the one-shot started.
 - Review found nothing; archived. Also added to tests/contract's catalog
   catch-up scope (its backlog item already covers "ADM-12..16"; ADM-18's
   `contract-deltas.md` is in the same archive folder).
+
+## ADM-19 — gshop real-wiring (`catalogue-real-wiring_20261209`)
+Spec and plan written without an approval round.
+- **Images for SKU-only screens.** Cart, checkout, order confirmation and
+  history only know a SKU, so with `watchImages.ts` gone they look the image
+  up in a session-memoised SKU → image map. The map is built from
+  `GET /catalogs?status=all` in pages of 100. It includes retired products,
+  which still appear in old orders. A failed load isn't memoised.
+  Alternative not taken: carry `imageUrl` in cart and order payloads (a
+  cross-service contract change).
+- **Placeholder** when there's no image: a `role="img"` element labelled
+  with the product name. No stock photo.
+- **New `CatalogItem` fields are optional** (`imageUrl`, `imageAlt`,
+  `status`). gluon-local's Rust port omits them, so the storefront there
+  shows placeholders until catalog-service-rs catches up.
+- **Admin search** uses ADM-18's server `q`, submitted with Enter or a
+  Search button rather than on each keystroke. That means fewer requests
+  and no debounce timers in the tests. The list is 100 rows max: no paging
+  in admin.
+- **Retire/restore** GETs the entry, then PATCHes the full details with
+  `status`, because PATCH replaces the whole entry. The GET is the only way
+  to keep `longDescription`, which the list doesn't return. Edit also GETs
+  first, for the same reason.
+- **Field names.** "Tagline" is the form label for catalog `description`
+  (product.md calls it the card tagline). Client-side validation mirrors
+  CatalogRules; the server's message wins on any mismatch.
