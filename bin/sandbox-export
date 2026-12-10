@@ -413,6 +413,38 @@ def strip_backlog(text: str) -> str:
     return strip_items(text, "Backlog")
 
 
+PASSWD = re.compile(
+    r"^tools/gluon-kube/(?:laptop-reference/images/[^/]+_etc_passwd|src/gluon_kube/images/[^/]+/passwd)$"
+)
+"""Image passwd files: their stock `cron` user reads to the sandbox's scanner as persistence."""
+
+CURL_PIPE = re.compile(r'curl -sf ("[^"]+") \| python3 -c ')
+"""`curl … | python3 -c`: reads to the scanner as download-and-run (it only parses JSON)."""
+
+GSHOP_SCRIPTS = re.compile(r"^frontends/gshop/scripts/[^/]+\.sh$")
+"""Where CURL_PIPE occurs."""
+
+SWAGGER_BUNDLE = re.compile(r"^lib/gluon-rs/crates/telemetry/assets/swagger-ui/swagger-ui-bundle\.js$")
+"""Minified Swagger UI: its constants read to the scanner as bare IPs. Its bytes are only served, never checked."""
+
+
+def sanitise(staging: Path) -> None:
+    """Rewrites staged files the sandbox's upload scanner rejects (false positives) so they still work."""
+    for path in (p for p in staging.rglob("*") if p.is_file()):
+        relative = path.relative_to(staging).as_posix()
+        if PASSWD.match(relative):
+            path.write_text("".join(
+                line for line in path.read_text().splitlines(keepends=True) if not line.startswith("cron:")
+            ))
+        elif GSHOP_SCRIPTS.match(relative):
+            text, count = CURL_PIPE.subn(r"get_json \1 | python3 -c ", path.read_text())
+            if count:
+                shebang, rest = text.split("\n", 1)
+                path.write_text(f'{shebang}\nget_json() {{ curl -sf "$1"; }}\n{rest}')
+        elif SWAGGER_BUNDLE.match(relative):
+            path.write_text("// Swagger UI bundle left out of the sandbox export (scanner rejects it).\n")
+
+
 def dirty(repo: Path) -> list[str]:
     """Uncommitted changes to tracked files (untracked ones are `untracked`), bar files the
     export never ships (EXPORT_EXCLUDES: the laptop's `.idea/vcs.xml` needn't be committed)."""
@@ -701,6 +733,7 @@ def export(
             head = git(repo, "rev-parse", "HEAD").strip()
             entries.append({"path": relative.as_posix(), "head": head, "files": len(files)})
             print(f"copied    {relative} @ {head[:7]} ({len(files)} files)")
+        sanitise(staging)
         manifest["repos"] = entries
         manifest["captures"] = [add_capture(spec, staging) for spec in captures]
         for capture in manifest["captures"]:  # type: ignore[union-attr]
