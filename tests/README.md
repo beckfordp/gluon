@@ -11,6 +11,9 @@ git repository**, pushed to its own GitHub remote, with its own
   Run from gluon's root with `bin/run-acceptance` (prechecks, user-story
   coverage matrix, suite, report); `--grep @US-17` and other Playwright args
   pass through.
+- `performance-rs/` (gluon-performance-rs, local only, no remote yet): Rust
+  load harness for the Rust services, successor to `performance/`; built in
+  the sandbox (`bin/sandbox-export --perf`), plan in `../plans/performance-rs/`.
 
 This directory itself is **not** tracked by gluon's own git repo (see
 `.gitignore`). Don't `git add` anything under here from gluon's repo.

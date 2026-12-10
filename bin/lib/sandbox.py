@@ -124,13 +124,15 @@ PERF_REPOS = frozenset(
         Path("lib") / "gluon-rs",
         Path("tools") / "gluon-kube",
         Path("tests") / "contract",
+        Path("tests") / "acceptance",
+        Path("frontends") / "gshop",
         *PERF,
     }
 )
 """What a perf session's export (--perf) holds: the Rust ports under load, the shared Rust
 layer, gluon-kube to run them in, the contract harness (the ports' tests read its fixtures),
-and both harnesses. No Scala service, purerest, service template, acceptance suite, gshop
-or application."""
+the acceptance suite and gshop (a sanity check beside the perf runs), and both harnesses.
+No Scala service, purerest, service template or application."""
 
 
 def export_repos(root: Path = GLUON, app: str | None = None, perf: bool = False) -> list[Path]:

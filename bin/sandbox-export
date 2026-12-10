@@ -57,7 +57,7 @@ the ports needed) and without the other applications. It implies --no-plans, and
 --prefix NAME unless one is given.
 
 --perf exports for the Rust perf session: PERF_REPOS (the Rust ports, gluon-rs,
-gluon-kube, the contract harness, the Scala Gatling harness as a read-only reference and its Rust
+gluon-kube, the contract harness, the acceptance suite and gshop as a sanity check, the Scala Gatling harness as a read-only reference and its Rust
 successor once it exists on the laptop). It implies --no-plans, then carries
 PERF_PLANS: TECHNICAL_DEBT.md and the Scala perf plan as references, the
 gluon-kube plan, and plans/performance-rs/, where the session drafts the Rust
@@ -312,8 +312,9 @@ APP_LEFT_OUT_ROWS = (
 PERF_LEFT_OUT_ROWS = (
     (
         "Every repo not in `PERF_REPOS` (`bin/lib/sandbox.py`): the Scala services, purerest, "
-        "the service template, the acceptance suite, gshop, the applications",
-        "A perf export (`--perf`): it loads the Rust ports on gluon-kube.",
+        "the service template, the applications",
+        "A perf export (`--perf`): it loads the Rust ports on gluon-kube; the acceptance suite "
+        "and gshop travel as its sanity check.",
     ),
     (
         f"`conductor/` in `{PERF[0].as_posix()}`",
