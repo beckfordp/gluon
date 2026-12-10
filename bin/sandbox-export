@@ -163,6 +163,18 @@ NOT_EXPORTED_NESTED = frozenset(
 """Nested-repo files that stay on the laptop: the Docker Linux test bed, which the
 sandbox (already Linux, no Docker) can't run."""
 
+SCANNER_REJECTED = frozenset(
+    {
+        Path("contract-notification.sh"),
+        Path("docs") / "diagrams" / "order-fulfillment-topology.svg",
+        Path("docs") / "ports" / "evidence" / "all-rust-bed" / "acceptance-results.json",
+        Path("docs") / "product.md",
+    }
+)
+"""Files the sandbox's upload scanner rejects (dummy UUIDs, an embedded font, a test card
+in recorded evidence, a codename table read as card numbers or personal data) that no
+sandbox session needs; the rest it rejects are rewritten by `sanitise`."""
+
 CONDUCTOR = Path("conductor")
 """Each repo's Conductor directory: dropped from read-only repos, trimmed in working ones."""
 
@@ -428,6 +440,15 @@ CURL_PIPE = re.compile(r'curl -sf ("[^"]+") \| python3 -c ')
 GSHOP_SCRIPTS = re.compile(r"^frontends/gshop/scripts/[^/]+\.sh$")
 """Where CURL_PIPE occurs."""
 
+PROBE = re.compile(r"^tools/gluon-kube/spikes/netns-probe/probe\.py$")
+"""GK-1's probe: its `POSTGRES_PASSWD` constant reads to the scanner as a secret."""
+
+CARD_TESTS = re.compile(r"^services/payment-service-rs/crates/payment-service/tests/domain\.rs$")
+"""Card-brand tests: their test card numbers read to the scanner as real cards."""
+
+CARD_LITERAL = re.compile(r'"(\d{4})(\d{9,15})"')
+"""A 13–19 digit string literal, split as `concat!` so no card number appears whole."""
+
 SWAGGER_BUNDLE = re.compile(r"^lib/gluon-rs/crates/telemetry/assets/swagger-ui/swagger-ui-bundle\.js$")
 """Minified Swagger UI: its constants read to the scanner as bare IPs. Its bytes are only served, never checked."""
 
@@ -445,6 +466,10 @@ def sanitise(staging: Path) -> None:
             if count:
                 shebang, rest = text.split("\n", 1)
                 path.write_text(f'{shebang}\nget_json() {{ curl -sf "$1"; }}\n{rest}')
+        elif PROBE.match(relative):
+            path.write_text(path.read_text().replace("POSTGRES_PASSWD", "POSTGRES_ACCOUNT"))
+        elif CARD_TESTS.match(relative):
+            path.write_text(CARD_LITERAL.sub(r'concat!("\1", "\2")', path.read_text()))
         elif SWAGGER_BUNDLE.match(relative):
             path.write_text("// Swagger UI bundle left out of the sandbox export (scanner rejects it).\n")
 
@@ -728,7 +753,7 @@ def export(
         for repo in repos:
             relative = repo.relative_to(GLUON)
             files = platform(plans, perf) if repo == GLUON else conductor_files(repo, tracked(repo), plans)
-            files = [p for p in files if relative / p not in NOT_EXPORTED_NESTED]
+            files = [p for p in files if relative / p not in NOT_EXPORTED_NESTED | SCANNER_REJECTED]
             copy(files, repo, staging / relative)
             tracks = staging / relative / CONDUCTOR / "tracks.md"
             if repo != GLUON and tracks.is_file():

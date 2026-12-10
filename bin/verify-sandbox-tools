@@ -130,6 +130,22 @@ with tempfile.TemporaryDirectory() as scratch:
 print(names, oct(mode))
 sys.exit(0 if names == ["gluon/README.md", "gluon/bin/run"] and mode & 0o111 else "unexpected")'
 
+check "sanitise rewrites the probe constant and splits card literals" sanitise.log '
+with tempfile.TemporaryDirectory() as scratch:
+    root = Path(scratch)
+    probe = root / "tools/gluon-kube/spikes/netns-probe/probe.py"
+    cards = root / "services/payment-service-rs/crates/payment-service/tests/domain.rs"
+    for path in (probe, cards):
+        path.parent.mkdir(parents=True)
+    probe.write_text("POSTGRES_PASSWD = \"x\"\nuse(POSTGRES_PASSWD)\n")
+    cards.write_text("(\"4000000000000002\", Visa), (\"378282246310005\", Amex), (\"c\", 12)\n")
+    export.sanitise(root)
+    got = probe.read_text(), cards.read_text()
+print(got)
+sys.exit(0 if got == ("POSTGRES_ACCOUNT = \"x\"\nuse(POSTGRES_ACCOUNT)\n",
+    "(concat!(\"4000\", \"000000000002\"), Visa), (concat!(\"3782\", \"82246310005\"), Amex), (\"c\", 12)\n")
+    else "unexpected")'
+
 check "--app export carries the app and the Rust platform, no Scala, no purerest, no plan, no other app" app.log '
 with tempfile.TemporaryDirectory() as out:
     root = Path(out) / "gluon"
