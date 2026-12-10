@@ -66,5 +66,17 @@ and overturn any.
   `outcome="authorized"`), though only names are checked.
 - **Each store method holds one metered connection for its whole operation** (pool wait
   measured once, operation timed around the body) — the Scala `timed` shape.
-- cart: 22/22 vs Rust, 20/20 vs Scala (functional+observability). catalog 47/47,
-  inventory 45/45 (docs+functional+observability).
+- **Gauges Scala reads per scrape** (payment uncaptured, fulfilment backlog) are sampled
+  every 5 s by a task instead (same query; Prometheus scrapes every 5 s). The sampler is
+  duplicated in payment and fulfilment; lift to gluon-rs if a third port needs it.
+- **notification: pool metrics only**, no operation timings — Scala times none there; email
+  outcomes counted by a `Counted` decorator on the outermost client, as Scala decorates.
+- **order: `checkout.outcome` recorded only for a decoded body** (Scala's tapir rejects an
+  undecodable one before the counter).
+- Contract runs (all groups, vs Rust): cart 22/22 (20/20 vs Scala), catalog 47/47,
+  inventory 45/45, payment 48/48, fulfilment 40/40, order 59/59, notification 88/88.
+  `ci.sh` green in each; `cargo update` for RUSTSEC advisories.
+- `bin/verify-port` `KINDS` gains `observability`.
+- `ALL_RUST=1 bin/k8s-local-up`, reset + seed, `bin/run-acceptance --no-open`: **61/61**
+  (1.5 m); every Rust pod answers `/metrics` on 9090 in the cluster.
+- Not done: Dockerfiles still `EXPOSE 8080` only (documentation; scrape unaffected).

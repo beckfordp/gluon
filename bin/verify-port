@@ -123,7 +123,7 @@ for _name in ("cart", "catalog", "inventory", "payment", "order", "fulfilment"):
     _service = f"{_name}-service"
     SERVICES[_service] = Service(_service, GLUON / "services" / f"{_service}-rs", [_service])
 
-KINDS = ("functional", "docs", "wire")
+KINDS = ("functional", "docs", "observability", "wire")
 """A behaviour's kinds (tests/contract docs/behaviours.md, "Kinds of behaviour")."""
 KINDS_FOOTER = 'kinds of behaviour: tests/contract docs/behaviours.md, "Kinds of behaviour"'
 
