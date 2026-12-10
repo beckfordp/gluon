@@ -99,7 +99,8 @@ sys.exit(0 if not plans and not live and kube and workflow and not listed
          and not manifest["plans"] and "--no-plans" in review else "plan material exported")'
 
 check "--prefix names the archive; tracks.md keeps its layout, loses its items" prefix.log '
-names = (export.archive_name(Path("w/gluon"), "spike"), export.archive_name(Path("w/gluon"), None))
+names = (export.archive_name(Path("w/gluon"), "spike"), export.archive_name(Path("w/gluon"), None),
+         export.archive_name(Path("w/gluon"), "perf", zip=True))
 cases = [
     ("# T\n\n## Tracks\n\n- [~] **Track: x**\n  *Link: [./tracks/x/](./tracks/x/)*\n\n---\n\n## Backlog\n- y\n",
      "# T\n\n## Tracks\n\n---\n\n## Backlog\n"),
@@ -110,8 +111,24 @@ cases = [
 ]
 got = [export.strip_items(export.strip_backlog(text), "Tracks") for text, _ in cases]
 print(names, [repr(g) for g in got])
-sys.exit(0 if names == ("spike-gluon.tar.gz", "gluon.tar.gz")
+sys.exit(0 if names == ("spike-gluon.tar.gz", "gluon.tar.gz", "perf-gluon.zip")
          and got == [want for _, want in cases] else "unexpected")'
+
+check "--zip keeps the root and the exec bit" zip.log '
+import zipfile
+with tempfile.TemporaryDirectory() as scratch:
+    out = Path(scratch) / "gluon"
+    (out / "bin").mkdir(parents=True)
+    (out / "bin" / "run").write_text("#!/bin/sh\n")
+    (out / "bin" / "run").chmod(0o755)
+    (out / "README.md").write_text("hi\n")
+    archive = Path(scratch) / "gluon.zip"
+    export.write_zip(out, archive)
+    with zipfile.ZipFile(archive) as bundle:
+        names = bundle.namelist()
+        mode = bundle.getinfo("gluon/bin/run").external_attr >> 16
+print(names, oct(mode))
+sys.exit(0 if names == ["gluon/README.md", "gluon/bin/run"] and mode & 0o111 else "unexpected")'
 
 check "--app export carries the app and the Rust platform, no Scala, no purerest, no plan, no other app" app.log '
 with tempfile.TemporaryDirectory() as out:
