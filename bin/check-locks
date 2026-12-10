@@ -7,8 +7,8 @@ The sandbox's crates.io mirror lags crates.io by days: RPN-5 found ureq 3.5.2
 (published three days before) missing, RPN-10 libz-sys 1.1.33 (six days). Then
 `cargo fetch --locked` fails in the sandbox and no Rust CI can pass. So every
 crates.io crate locked in a SANDBOX_REPOS repo's Cargo.lock must be at least
---days old (default 14). Each younger one is named, with the newest version old
-enough, for `cargo update -p NAME --precise VERSION`.
+--days old (default 14). Each younger one is named, with the highest older stable
+version Cargo.toml still allows that is old enough, for `cargo update -p NAME --precise VERSION`.
 
 Publish dates come from crates.io's API, one request per crate name, a second
 apart (its crawler policy), cached in ~/.cache/gluon/crate-dates.json (a
@@ -102,12 +102,41 @@ def published(dates: Dates, name: str, version: str) -> date | None:
     return datetime.fromisoformat(entry[0]).astimezone(UTC).date() if entry else None
 
 
-def newest_before(dates: Dates, name: str, cutoff: date) -> str | None:
-    """The newest unyanked version of `name` published on or before `cutoff`."""
+def release(version: str) -> tuple[int, int, int] | None:
+    """`version`'s (major, minor, patch), ignoring build metadata; None for a prerelease."""
+    core = version.split("+", 1)[0]
+    if "-" in core:
+        return None
+    try:
+        major, minor, patch = (int(part) for part in core.split("."))
+    except ValueError:
+        return None
+    return major, minor, patch
+
+
+def compatible(a: tuple[int, int, int], b: tuple[int, int, int]) -> bool:
+    """Cargo's caret rule: same major, or same minor under 0.x, or same patch under 0.0.x."""
+    if a[0] or b[0]:
+        return a[0] == b[0]
+    if a[1] or b[1]:
+        return a[1] == b[1]
+    return a[2] == b[2]
+
+
+def newest_before(dates: Dates, name: str, version: str, cutoff: date) -> str | None:
+    """The highest unyanked, non-prerelease version of `name` below `version`, caret-compatible
+    with it (so `--precise` stays within Cargo.toml's requirement) and published on or before `cutoff`."""
+    current = release(version)
+    if current is None:
+        return None
     old = [
-        (when, version)
-        for version, (stamp, yanked) in dates.get(name, {}).items()
-        if not yanked and (when := datetime.fromisoformat(stamp).astimezone(UTC).date()) <= cutoff
+        (number, candidate)
+        for candidate, (stamp, yanked) in dates.get(name, {}).items()
+        if not yanked
+        and (number := release(candidate)) is not None
+        and number < current
+        and compatible(number, current)
+        and datetime.fromisoformat(stamp).astimezone(UTC).date() <= cutoff
     ]
     return max(old)[1] if old else None
 
@@ -121,8 +150,8 @@ def young(locks: Sequence[Path], dates: Dates, cutoff: date) -> list[str]:
             when = published(dates, name, version)
             if when is not None and when <= cutoff:
                 continue
-            older = newest_before(dates, name, cutoff)
-            fix = f"cargo update -p {name}@{version} --precise {older}" if older else "no older version"
+            older = newest_before(dates, name, version, cutoff)
+            fix = f"cargo update -p {name}@{version} --precise {older}" if older else "no older compatible version"
             seen = f"published {when}" if when else "not on crates.io"
             problems.append(f"{where}: {name} {version} {seen} — {fix}")
     return problems
