@@ -58,12 +58,14 @@ SANDBOX_REPOS = (
     Path("apps") / "gfood",
     Path("apps") / "ggrocery",
     Path("apps") / "gyachting",
+    Path("tests") / "performance-rs",
 )
 """Git repos the sandbox commits to, relative to gluon's root: the harness, the Rust ports,
 gluon-rs (created on the laptop; RPN-7 and RPN-8 add to it), gluon-kube (created in
 the sandbox, ADR 0030; its first order is the contract harness and the first port, so
 bin/sandbox-review's aliases keep their indices), and the acceptance suite and gshop,
-run in the sandbox on gluon-kube, and the applications."""
+run in the sandbox on gluon-kube, the applications, and the Rust perf harness (PERF),
+created in the sandbox."""
 
 NESTED_REPO_DIRS = ("services", "frontends", "tools", "lib", "tests", "apps")
 """gluon's gitignored directories of independent repos; only their README.md is gluon's."""
@@ -112,11 +114,33 @@ APPS = Path("apps")
 """Where the applications' repos live."""
 
 
-def export_repos(root: Path = GLUON, app: str | None = None) -> list[Path]:
+PERF = (Path("tests") / "performance", Path("tests") / "performance-rs")
+"""The Scala Gatling harness (gluon-performance) → the Rust perf harness built from it in the
+sandbox (bin/sandbox-export --perf). The Scala side travels as a read-only reference."""
+
+PERF_REPOS = frozenset(
+    {
+        *(rust for _, rust in PORTS),
+        Path("lib") / "gluon-rs",
+        Path("tools") / "gluon-kube",
+        Path("tests") / "contract",
+        *PERF,
+    }
+)
+"""What a perf session's export (--perf) holds: the Rust ports under load, the shared Rust
+layer, gluon-kube to run them in, the contract harness (the ports' tests read its fixtures),
+and both harnesses. No Scala service, purerest, service template, acceptance suite, gshop
+or application."""
+
+
+def export_repos(root: Path = GLUON, app: str | None = None, perf: bool = False) -> list[Path]:
     """The nested repos bin/sandbox-export copies: SHARED_REPOS and both sides of each port
-    that exist under `root`, sorted; for `app`, without APP_LEFT_OUT and the other apps."""
+    that exist under `root`, sorted; for `app`, without APP_LEFT_OUT and the other apps;
+    for `perf`, PERF_REPOS."""
     wanted = {*SHARED_REPOS, *(repo for port in PORTS for repo in port)}
-    if app is not None:
+    if perf:
+        wanted = set(PERF_REPOS)
+    elif app is not None:
         wanted = {r for r in wanted - APP_LEFT_OUT if r.parent != APPS or r.name == app}
     return sorted(repo for repo in wanted if (root / repo).is_dir())
 

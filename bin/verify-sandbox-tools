@@ -16,6 +16,9 @@
 #      headings, separators or intro (the laptop's layout, for clean imports)
 #   9. an --app export carries the app and the Rust platform: no Scala service, no
 #      purerest, no plan, no other app; --app takes only an application in SHARED_REPOS
+#  10. a --perf export carries the Rust ports, gluon-rs, gluon-kube, the contract harness
+#      and both perf harnesses (Scala one without conductor/), TECHNICAL_DEBT.md and the perf
+#      and gluon-kube plans, no live track; not with --app; tests/performance-rs is saved
 #   8. bin/check-locks names a locked crate too young for the sandbox's mirror,
 #      with the version to go back to, and passes locks old enough (TD-53.1)
 # Logs go to a run directory, printed at the start. Exits 1 on any FAIL.
@@ -132,6 +135,39 @@ sys.exit(0 if got == want and not plans and manifest["app"] == "gfood" and not m
          and "`services/order-service`" in review and "`lib/purerest`" in review and refused
          and grocery == {"apps/ggrocery"}
          else f"want {sorted(want)}, got {sorted(got)}")'
+
+check "--perf export carries the Rust ports, both harnesses, the debt and perf plans, no live track" perf.log '
+with tempfile.TemporaryDirectory() as out:
+    root = Path(out) / "gluon"
+    manifest = export.export(root, [], False, plans=False, perf=True)
+    plans = sorted(p.relative_to(root).as_posix() for p in (root / "plans").rglob("*") if p.is_file())
+    debt = (root / "TECHNICAL_DEBT.md").is_file()
+    stay_home = [f for f in ("PLAN.md", "CHANGELOG.md") if (root / f).exists()]
+    scala_conductor = (root / "tests/performance/conductor").exists()
+    live = [str(p) for p in root.glob("*/*/conductor/tracks/*")]
+    review = (root / "EXPORT-REVIEW.md").read_text()
+got = {repo["path"] for repo in manifest["repos"]}
+scala = ["user", "notification", "cart", "catalog", "inventory", "fulfilment", "payment", "order"]
+want = {".", "lib/gluon-rs", "tools/gluon-kube", "tests/contract", "tests/performance"}
+want |= {f"services/{s}-service-rs" for s in scala if Path(f"services/{s}-service-rs").is_dir()}
+want |= {"tests/performance-rs"} if Path("tests/performance-rs").is_dir() else set()
+try:
+    export.main(["--perf", "--app", "gfood", "--no-archive"])
+    refused = False
+except SystemExit as stop:
+    refused = "--perf and --app" in str(stop)
+review_ = load("sandbox_review", "bin/sandbox-review")
+aliases = [str(review_.ALIASES[k]) for k in ("contract", "rust")]
+print("exported:", sorted(got), "plans:", plans, "debt:", debt, "stay home:", stay_home,
+      "scala conductor:", scala_conductor, "live:", live, "refused:", refused, "aliases:", aliases)
+sys.exit(0 if got == want and manifest["perf"] and not manifest["plans"] and debt and not stay_home
+         and set(plans) >= {"plans/performance/plan.md", "plans/gluon-kube/plan.md"}
+         and all(p in ("plans/performance/plan.md", "plans/gluon-kube/plan.md")
+                 or p.startswith("plans/performance-rs/") for p in plans)
+         and not scala_conductor and not live and refused and "`--perf`" in review
+         and aliases == ["tests/contract", "services/user-service-rs"]
+         and Path("tests/performance-rs") in sandbox.SANDBOX_REPOS
+         else "unexpected perf export")'
 
 check "gluon keeps only apps/README.md of apps/; gfood is its own repo" apps.log '
 files = [str(f) for f in sandbox.platform_files() if f.parts[0] == "apps"]
