@@ -921,6 +921,20 @@ peak can overshoot 256Mi.
 (53/53) and 6 passes of 2 concurrent full loads of every dashboard's queries:
 peak anon 179Mi, 0 OOM kills, 0 restarts.
 
+**Reopened (2026-12-10):** a fresh `bin/obs up` wedged Grafana at 256Mi with
+no OOM kill: 53k `memory.max` events, CPU 61s system vs 3s user (page-cache
+reclaim thrash), health probe timeouts, UI stuck on "Loading…". Anon now
+idles ~190Mi (near `GOMEMLIMIT`), leaving ~65Mi for page cache. This is also
+the gluon-performance backlog's "Grafana wedges on first boot".
+
+- [x] TD-25.5: raise Grafana to 384Mi (request = limit), `GOMEMLIMIT` unchanged.
+
+**Resolution (TD-25.5, 2026-12-10):** 384Mi. Fresh `bin/obs down && up`, then
+every dashboard's queries (`check-obs-dashboards.sh`), 3 dashboards in a
+browser and a `SmokeSimulation` run: peak 285Mi (anon 193Mi), 0 `memory.max`
+events, 0 OOM kills, 0 restarts, health 2ms. Stack 2.69Gi / namespace
+11.28Gi, under the 3.5/15Gi ceilings.
+
 
 ## TD-27 — order-service OOMKilled at its 384Mi limit under suite load — **RESOLVED 2026-11-04**
 

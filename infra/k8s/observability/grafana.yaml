@@ -73,13 +73,15 @@ spec:
           # Laptop budget (environments/local/README.md): request = limit.
           # TD-25: 192Mi was OOM-killed on the first dashboard-list load;
           # measured 165Mi anon at peak (all 7 dashboards' queries at once).
+          # TD-25.5: anon now idles ~190Mi (near GOMEMLIMIT), so 256Mi left
+          # ~65Mi page cache: first boot thrashed on reclaim and wedged.
           resources:
             requests:
               cpu: 50m
-              memory: 256Mi
+              memory: 384Mi
             limits:
               cpu: 500m
-              memory: 256Mi
+              memory: 384Mi
           ports:
             - name: http
               containerPort: 3000

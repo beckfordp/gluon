@@ -37,7 +37,7 @@ afterwards with `bin/obs up logs`.
 | Elasticsearch (512m heap) | 1152 Mi |
 | Kibana (512m Node heap; `logs`/`all` only) | 768 Mi |
 | Prometheus (2d / 1GB retention) | 512 Mi |
-| Grafana (`metrics`/`all` only; TD-25) | 256 Mi |
+| Grafana (`metrics`/`all` only; TD-25) | 384 Mi |
 | Tempo (24h local retention; ADR 0021) | 256 Mi |
 | Filebeat (DaemonSet) | 128 Mi |
 | cAdvisor (DaemonSet), kube-state-metrics, postgres-exporter, kafka-exporter | 64 Mi each |
