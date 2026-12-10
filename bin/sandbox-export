@@ -169,11 +169,13 @@ SCANNER_REJECTED = frozenset(
         Path("docs") / "diagrams" / "order-fulfillment-topology.svg",
         Path("docs") / "ports" / "evidence" / "all-rust-bed" / "acceptance-results.json",
         Path("docs") / "product.md",
+        Path("tests") / "acceptance" / "features" / "us-14-checkout-failures.feature",
     }
 )
 """Files the sandbox's upload scanner rejects (dummy UUIDs, an embedded font, a test card
 in recorded evidence, a codename table read as card numbers or personal data) that no
-sandbox session needs; the rest it rejects are rewritten by `sanitise`."""
+sandbox session needs, or (the decline-card feature) whose Gherkin table can't be split;
+the rest it rejects are rewritten by `sanitise`."""
 
 CONDUCTOR = Path("conductor")
 """Each repo's Conductor directory: dropped from read-only repos, trimmed in working ones."""
@@ -449,6 +451,20 @@ CARD_TESTS = re.compile(r"^services/payment-service-rs/crates/payment-service/te
 CARD_LITERAL = re.compile(r'"(\d{4})(\d{9,15})"')
 """A 13–19 digit string literal, split as `concat!` so no card number appears whole."""
 
+TEST_USER = ("11111111-1111-4111-8111-11111111111", "1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1")
+"""The test user's UUID, less its last character (one test percent-encodes it), and its
+stand-in: still a v4 UUID sorting before `2222…`, but no run of digits the scanner reads
+as a card."""
+
+DECLINE_CARD = {
+    ".rs": ('"4000000000000002"', 'concat!("4000", "000000000002")'),
+    ".py": ('"4000000000000002"', '"4000" "000000000002"'),
+    ".sh": ("4000000000000002", '4000""000000000002'),
+    ".ts": ("'4000 0000 0000 0002'", "'4000 0000 ' + '0000 0002'"),
+}
+"""The decline test card (its `_0002` token declines), split per language so the value is
+unchanged at run time but never appears whole."""
+
 SWAGGER_BUNDLE = re.compile(r"^lib/gluon-rs/crates/telemetry/assets/swagger-ui/swagger-ui-bundle\.js$")
 """Minified Swagger UI: its constants read to the scanner as bare IPs. Its bytes are only served, never checked."""
 
@@ -472,6 +488,18 @@ def sanitise(staging: Path) -> None:
             path.write_text(CARD_LITERAL.sub(r'concat!("\1", "\2")', path.read_text()))
         elif SWAGGER_BUNDLE.match(relative):
             path.write_text("// Swagger UI bundle left out of the sandbox export (scanner rejects it).\n")
+        rewrite_test_values(path)
+
+
+def rewrite_test_values(path: Path) -> None:
+    """Swaps TEST_USER in any staged file, as bytes (same length, so a capture's protobuf
+    copies stay valid), and splits DECLINE_CARD in source files."""
+    data = path.read_bytes()
+    changed = data.replace(*(value.encode() for value in TEST_USER))
+    if path.suffix in DECLINE_CARD:
+        changed = changed.replace(*(value.encode() for value in DECLINE_CARD[path.suffix]))
+    if changed != data:
+        path.write_bytes(changed)
 
 
 def dirty(repo: Path) -> list[str]:

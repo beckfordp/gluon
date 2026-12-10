@@ -146,6 +146,26 @@ sys.exit(0 if got == ("POSTGRES_ACCOUNT = \"x\"\nuse(POSTGRES_ACCOUNT)\n",
     "(concat!(\"4000\", \"000000000002\"), Visa), (concat!(\"3782\", \"82246310005\"), Amex), (\"c\", 12)\n")
     else "unexpected")'
 
+check "sanitise swaps the test user and splits the decline card" testvalues.log '
+with tempfile.TemporaryDirectory() as scratch:
+    root = Path(scratch)
+    files = {
+        "a.rs": ("const D: &str = \"4000000000000002\"; const U: &str = \"11111111-1111-4111-8111-111111111111\";",
+                 "const D: &str = concat!(\"4000\", \"000000000002\"); const U: &str = \"1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a11\";"),
+        "b.py": ("D = \"4000000000000002\"", "D = \"4000\" \"000000000002\""),
+        "c.sh": ("method m 4000000000000002", "method m 4000\"\"000000000002"),
+        "d.ts": ("n: \x274000 0000 0000 0002\x27", "n: \x274000 0000 \x27 + \x270000 0002\x27"),
+        "e.rs": ("q(\"x=11111111-1111-4111-8111-11111111111%31\")", "q(\"x=1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1%31\")"),
+        "f.png": ("4000000000000002", "4000000000000002"),
+        "g.pb": ("\x0a\x2411111111-1111-4111-8111-111111111111", "\x0a\x241a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a11"),
+    }
+    for name, (before, _) in files.items():
+        (root / name).write_text(before)
+    export.sanitise(root)
+    bad = {name: (root / name).read_text() for name, (_, after) in files.items() if (root / name).read_text() != after}
+print(bad or "all rewritten")
+sys.exit(0 if not bad else "unexpected")'
+
 check "--app export carries the app and the Rust platform, no Scala, no purerest, no plan, no other app" app.log '
 with tempfile.TemporaryDirectory() as out:
     root = Path(out) / "gluon"
